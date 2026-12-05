@@ -16,8 +16,9 @@ import os
 from pathlib import Path
 
 import numpy as np
-import vamp
 from fire import Fire
+
+import vamp
 
 ASSETS = Path(__file__).parents[1] / "assets"
 VAMP_ROOT = Path(os.environ.get("VAMP_ROOT", Path(__file__).parents[2] / "vamp"))
@@ -50,8 +51,7 @@ def main(
     visualize: bool = True,
     **kwargs,
 ):
-    module, planner_func, plan_settings, simp_settings = (
-        vamp.configure_robot_and_planner_with_kwargs("panda", planner, **kwargs))
+    module, planner_func, plan_settings, simp_settings = vamp.configure_robot_and_planner_with_kwargs("panda", planner, **kwargs)
     if planner == "aorrtc":
         plan_settings.rrtc.range = range_
     else:
@@ -63,11 +63,7 @@ def main(
     attach_positions[:, 2] = np.linspace(0, 0.16, len(attach_positions))
     attachment.add_spheres([vamp.Sphere(p, attachment_radius) for p in attach_positions])
 
-    tsr = module.TaskSpaceConstraint(
-        [1, 0, 0, 0, 0, 0, 0],
-        [0, 1.0, 0, 0.0, 0.29276255, -0.55347496, 0.20607783],
-        [-10.01, -10.01, -0.001, -0.01, -0.01, -10.01],
-        [10.01, 10.01, 0.001, 0.01, 0.01, 10.01])
+    tsr = module.TaskSpaceConstraint([1, 0, 0, 0, 0, 0, 0], [0, 1.0, 0, 0.0, 0.29276255, -0.55347496, 0.20607783], [-10.01, -10.01, -0.001, -0.01, -0.01, -10.01], [10.01, 10.01, 0.001, 0.01, 0.01, 10.01])
     constraints = [tsr]
     constraint_settings = vamp.ConstraintSettings()
 
@@ -81,16 +77,11 @@ def main(
     start = module.project(np.array(START, dtype=np.float32), constraints, seed_settings)
     goal = module.project(np.array(GOAL, dtype=np.float32), constraints, seed_settings)
 
-    result = planner_func(
-        start, goal, e, plan_settings, sampler,
-        constraints=constraints, constraint_settings=constraint_settings)
+    result = planner_func(start, goal, e, plan_settings, sampler, constraints=constraints, constraint_settings=constraint_settings)
     if not result.solved:
         raise RuntimeError("planning failed")
-    simple = module.simplify(
-        result.path, e, simp_settings, sampler,
-        constraints=constraints, constraint_settings=constraint_settings)
-    print(f"Planned path with {len(result.path)} waypoints, simplified to {len(simple.path)}, "
-          f"in {result.nanoseconds / 1e6:.1f} ms")
+    simple = module.simplify(result.path, e, simp_settings, sampler, constraints=constraints, constraint_settings=constraint_settings)
+    print(f"Planned path with {len(result.path)} waypoints, simplified to {len(simple.path)}, in {result.nanoseconds / 1e6:.1f} ms")
 
     if visualize:
         import meshcat_viz_utils as viz

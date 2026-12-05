@@ -2,4 +2,20 @@
     "cmake.sourceDirectory": "${workspaceFolder}/experiments",
     "cmake.useCMakePresets": "always",
     "cmake.parallelJobs": 0,
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave":true,
+            "editor.codeActionsOnSave": {
+            "source.fixAll.ruff": "explicit",
+            "source.organizeImports.ruff": "explicit"
+        }
+    },
+    "ruff.configuration": {
+    "line-length": 65535,
+    "format": {
+        "quote-style": "double",
+        "skip-magic-trailing-comma": false,
+        "line-ending": "auto"
+        }
+    }
 }

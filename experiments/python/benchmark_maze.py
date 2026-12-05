@@ -15,11 +15,11 @@ perturbation 0.1, one sampler shared by all problems. Counterpart of cpp/benchma
 
 import json
 
+import benchmark_common as bc
 import numpy as np
-import vamp
 from fire import Fire
 
-import benchmark_common as bc
+import vamp
 
 REFERENCE = [1, 0, 0, 0, 0, 0, 0]
 POSE = [0, 1.0, 0, 0.0, 0.29276255, -0.55347496, 0.20607783]
@@ -43,26 +43,46 @@ def pen():
     return attachment
 
 
-def main(range_: float = 0.4, planner: str = "rrtc", first: int = 0, limit: int = None, results: str = "",
-         visualize: bool = False, **kwargs):
+def main(
+    range_: float = 0.4,
+    planner: str = "rrtc",
+    first: int = 0,
+    limit: int = None,
+    results: str = "",
+    visualize: bool = False,
+    **kwargs,
+):
     with open(bc.ASSETS / "problems" / "benchmark" / "maze_pen_problems.json") as f:
         data = json.load(f)
 
     cuboids = maze_cuboids()
-    cases = [bc.Case(
-        start=item["problem_start"],
-        goal=item["problem_end"],
-        make_environment=lambda: bc.cuboid_environment(cuboids, pen()),
-        make_constraints=lambda module: [module.TaskSpaceConstraint(REFERENCE, POSE, LOWER, UPPER)],
-        num_obstacles=len(cuboids),
-        cuboids=cuboids,
-        tsr=(POSE, LOWER[:3], UPPER[:3]),
-        attachment=PEN,
-    ) for item in data]
+    cases = [
+        bc.Case(
+            start=item["problem_start"],
+            goal=item["problem_end"],
+            make_environment=lambda: bc.cuboid_environment(cuboids, pen()),
+            make_constraints=lambda module: [module.TaskSpaceConstraint(REFERENCE, POSE, LOWER, UPPER)],
+            num_obstacles=len(cuboids),
+            cuboids=cuboids,
+            tsr=(POSE, LOWER[:3], UPPER[:3]),
+            attachment=PEN,
+        )
+        for item in data
+    ]
 
     knobs = bc.Knobs(range_=range_, projection_iterations=20)
-    bc.run_suite("maze pen problems", cases, knobs, planner=planner, shared_rng=True, first=first,
-                 limit=limit, results=results, visualize=visualize, **kwargs)
+    bc.run_suite(
+        "maze pen problems",
+        cases,
+        knobs,
+        planner=planner,
+        shared_rng=True,
+        first=first,
+        limit=limit,
+        results=results,
+        visualize=visualize,
+        **kwargs,
+    )
 
 
 if __name__ == "__main__":

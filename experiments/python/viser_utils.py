@@ -1,9 +1,10 @@
-from viser.extras import ViserUrdf
+import time
+from collections.abc import Sequence
+
+import numpy as np
 import viser
 import yourdfpy
-from typing import Sequence, Union
-import time
-import numpy as np
+from viser.extras import ViserUrdf
 
 
 def setup_viser_with_robot(robot_dir, robot_urdf_name):
@@ -13,10 +14,10 @@ def setup_viser_with_robot(robot_dir, robot_urdf_name):
     robot = ViserUrdf(
         server,
         urdf,
-        load_meshes = True,
-        load_collision_meshes = False,
-        root_node_name = "/robot",
-        )
+        load_meshes=True,
+        load_collision_meshes=False,
+        root_node_name="/robot",
+    )
 
     return server, robot
 
@@ -24,16 +25,16 @@ def setup_viser_with_robot(robot_dir, robot_urdf_name):
 def add_point_cloud(
     server: viser.ViserServer,
     point_cloud: np.ndarray,
-    colors: Union[Sequence[int], Sequence[Sequence[int]]] = [],
+    colors: Sequence[int] | Sequence[Sequence[int]] = [],
     point_size: float = 0.01,
     prefix: str = "my_point_cloud",
-    ):
+):
     point_cloud_handle = server.scene.add_point_cloud(
-        name = prefix,
-        points = point_cloud,
-        colors = colors,
-        point_size = point_size,
-        )
+        name=prefix,
+        points=point_cloud,
+        colors=colors,
+        point_size=point_size,
+    )
     return point_cloud_handle
 
 
@@ -41,9 +42,9 @@ def add_spheres(
     server: viser.ViserServer,
     sphere_positions: Sequence,
     sphere_radii: Sequence,
-    colors: Union[Sequence[int], Sequence[Sequence[int]]] = [],
+    colors: Sequence[int] | Sequence[Sequence[int]] = [],
     prefix: str = "my_sphere",
-    ):
+):
     """
     Add spheres to the env/
     Sphere positions are (N,3) and sphere radii are (N)
@@ -57,11 +58,11 @@ def add_spheres(
         assert len(colors) == len(sphere_positions)
     for i, (sphere_pos, sphere_rad) in enumerate(zip(sphere_positions, sphere_radii)):
         sphere_handles[i] = server.scene.add_icosphere(
-            name = f"{prefix}_{i}",
-            radius = sphere_rad,
-            position = tuple(sphere_pos[:3]),
-            color = tuple(colors[i]),
-            )
+            name=f"{prefix}_{i}",
+            radius=sphere_rad,
+            position=tuple(sphere_pos[:3]),
+            color=tuple(colors[i]),
+        )
     return sphere_handles
 
 
@@ -84,9 +85,7 @@ def add_trajectory(server, waypoints, robot, attachment_handles, attachment_posi
     if len(waypoints) < 1:
         return None
     assert len(attachment_handles) == len(attachment_positions[0])
-    traj_slider = server.gui.add_slider(
-        "Current Waypoint", min = 0, max = len(waypoints) - 1, step = 1, initial_value = 0
-        )
+    traj_slider = server.gui.add_slider("Current Waypoint", min=0, max=len(waypoints) - 1, step=1, initial_value=0)
 
     @traj_slider.on_update
     def update_robot_pose(event):
@@ -143,16 +142,14 @@ def add_tsr_region(server, pose, lower, upper, extent=0.6, prefix="/constraint")
             position=origin,
         )
 
-    server.scene.add_frame(
-        f"{prefix}/reference", wxyz=wxyz, position=origin, axes_length=0.1, axes_radius=0.004)
+    server.scene.add_frame(f"{prefix}/reference", wxyz=wxyz, position=origin, axes_length=0.1, axes_radius=0.004)
 
 
 def run_viewer(server, trajectory, show, rate_hz=20.0):
     """Step through `trajectory` with a slider and an autoplay checkbox. `show(q, index)` poses the scene.
     Blocks until interrupted."""
     show(trajectory[0], 0)
-    slider = server.gui.add_slider(
-        "Current Waypoint", min=0, max=len(trajectory) - 1, step=1, initial_value=0)
+    slider = server.gui.add_slider("Current Waypoint", min=0, max=len(trajectory) - 1, step=1, initial_value=0)
     autoplay = server.gui.add_checkbox("Autoplay", initial_value=True)
     rate = server.gui.add_slider("Playback Rate (Hz)", min=1.0, max=60.0, step=1.0, initial_value=rate_hz)
 

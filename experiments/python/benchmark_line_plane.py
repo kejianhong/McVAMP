@@ -21,14 +21,22 @@ use --first=I --limit=1 to look at problem I. Needs viser and yourdfpy.
 
 import json
 
+import benchmark_common as bc
 from fire import Fire
 
-import benchmark_common as bc
 
-
-def main(problems: str = "plane", file: str = "", keep_orientation: bool = False, range_: float = 1.0,
-         planner: str = "rrtc", first: int = 0, limit: int = None, results: str = "", visualize: bool = False,
-         **kwargs):
+def main(
+    problems: str = "plane",
+    file: str = "",
+    keep_orientation: bool = False,
+    range_: float = 1.0,
+    planner: str = "rrtc",
+    first: int = 0,
+    limit: int = None,
+    results: str = "",
+    visualize: bool = False,
+    **kwargs,
+):
     if not file and problems not in ("plane", "line"):
         raise SystemExit("--problems must be plane or line (or pass --file=PATH)")
 
@@ -44,22 +52,35 @@ def main(problems: str = "plane", file: str = "", keep_orientation: bool = False
 
         # Cuboid entries are center xyz followed by half extents.
         cuboids = [(c[:3], c[3:]) for c in item["cuboid_obstacles"]]
-        reference, pose = item["eef_transforms_ref_frame_w_world"], item["eef_transforms"]
+        reference, pose = (
+            item["eef_transforms_ref_frame_w_world"],
+            item["eef_transforms"],
+        )
 
-        cases.append(bc.Case(
-            start=item["problem_start"],
-            goal=item["problem_end"],
-            make_environment=lambda cuboids=cuboids: bc.cuboid_environment(cuboids),
-            make_constraints=lambda module, r=reference, p=pose, lo=lower, up=upper:
-                [module.TaskSpaceConstraint(r, p, lo, up)],
-            num_obstacles=len(cuboids),
-            cuboids=cuboids,
-            tsr=(pose, lower[:3], upper[:3]),
-        ))
+        cases.append(
+            bc.Case(
+                start=item["problem_start"],
+                goal=item["problem_end"],
+                make_environment=lambda cuboids=cuboids: bc.cuboid_environment(cuboids),
+                make_constraints=lambda module, r=reference, p=pose, lo=lower, up=upper: [module.TaskSpaceConstraint(r, p, lo, up)],
+                num_obstacles=len(cuboids),
+                cuboids=cuboids,
+                tsr=(pose, lower[:3], upper[:3]),
+            )
+        )
 
     knobs = bc.Knobs(range_=range_, projection_iterations=15)
-    bc.run_suite(f"line/plane problems ({path})", cases, knobs, planner=planner, first=first,
-                 limit=limit, results=results, visualize=visualize, **kwargs)
+    bc.run_suite(
+        f"line/plane problems ({path})",
+        cases,
+        knobs,
+        planner=planner,
+        first=first,
+        limit=limit,
+        results=results,
+        visualize=visualize,
+        **kwargs,
+    )
 
 
 if __name__ == "__main__":

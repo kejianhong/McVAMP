@@ -8,11 +8,12 @@ solved problems. The C++ counterpart is experiments/cpp/benchmark_suite.hh.
 import json
 import os
 import statistics
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, List, Optional
 
 import numpy as np
+
 import vamp
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -42,7 +43,7 @@ class Case:
     # Only used by --visualize: the cuboids [(center, half extents)], the task-space region
     # (pose, lower, upper position bounds) and the attached spheres [(position in the hand frame, radius)].
     cuboids: list = field(default_factory=list)
-    tsr: Optional[tuple] = None
+    tsr: tuple | None = None
     attachment: list = field(default_factory=list)
 
 
@@ -56,11 +57,22 @@ def cuboid_environment(cuboids, attachment=None):
     return e
 
 
-def run_suite(name, cases: List[Case], knobs: Knobs, planner="rrtc", shared_rng=False, first=0,
-              limit: Optional[int] = None, results: str = "", tolerance=None, hold_satisfied_rows=None,
-              raw_seeds=False, visualize=False, **kwargs):
-    module, planner_func, plan_settings, simp_settings = (
-        vamp.configure_robot_and_planner_with_kwargs("panda", planner, **kwargs))
+def run_suite(
+    name,
+    cases: list[Case],
+    knobs: Knobs,
+    planner="rrtc",
+    shared_rng=False,
+    first=0,
+    limit: int | None = None,
+    results: str = "",
+    tolerance=None,
+    hold_satisfied_rows=None,
+    raw_seeds=False,
+    visualize=False,
+    **kwargs,
+):
+    module, planner_func, plan_settings, simp_settings = vamp.configure_robot_and_planner_with_kwargs("panda", planner, **kwargs)
 
     rrtc = plan_settings.rrtc if planner == "aorrtc" else plan_settings
     rrtc.range = knobs.range_
@@ -104,8 +116,15 @@ def run_suite(name, cases: List[Case], knobs: Knobs, planner="rrtc", shared_rng=
         constraints = case.make_constraints(module)
         sampler = shared if shared_rng else module.halton()
         attempted += 1
-        record = {"problem_number": i, "success": False, "solve_time_ns": 0, "iterations": 0,
-                  "num_cuboid_obstacles": case.num_obstacles, "path_cost": 0.0, "on_manifold": False}
+        record = {
+            "problem_number": i,
+            "success": False,
+            "solve_time_ns": 0,
+            "iterations": 0,
+            "num_cuboid_obstacles": case.num_obstacles,
+            "path_cost": 0.0,
+            "on_manifold": False,
+        }
         records.append(record)
 
         start = np.array(case.start, dtype=np.float32)
@@ -122,15 +141,28 @@ def run_suite(name, cases: List[Case], knobs: Knobs, planner="rrtc", shared_rng=
             print(f"problem {i} ({case.num_obstacles} obstacles): not planned (seed in collision)")
             continue
 
-        result = planner_func(start, goal, e, plan_settings, sampler,
-                              constraints=constraints, constraint_settings=constraint_settings)
+        result = planner_func(
+            start,
+            goal,
+            e,
+            plan_settings,
+            sampler,
+            constraints=constraints,
+            constraint_settings=constraint_settings,
+        )
         record["iterations"] = int(result.iterations)
         if not result.solved:
             print(f"problem {i} ({case.num_obstacles} obstacles): no path after {result.iterations} iterations")
             continue
 
-        simple = module.simplify(result.path, e, simp_settings, sampler,
-                                 constraints=constraints, constraint_settings=constraint_settings)
+        simple = module.simplify(
+            result.path,
+            e,
+            simp_settings,
+            sampler,
+            constraints=constraints,
+            constraint_settings=constraint_settings,
+        )
         path = simple.path
         on_manifold = all(module.satisfied(path[k], constraints, constraint_settings) for k in range(len(path)))
 
@@ -138,10 +170,13 @@ def run_suite(name, cases: List[Case], knobs: Knobs, planner="rrtc", shared_rng=
         iterations.append(int(result.iterations))
         costs.append(float(path.cost()))
         off_manifold += 0 if on_manifold else 1
-        record.update(success=True, solve_time_ns=int(result.nanoseconds), path_cost=float(path.cost()),
-                      on_manifold=bool(on_manifold))
-        print(f"problem {i} ({case.num_obstacles} obstacles): solved in {result.nanoseconds / 1e6:.3f} ms, "
-              f"{result.iterations} iterations, simplified cost {path.cost():.4f}")
+        record.update(
+            success=True,
+            solve_time_ns=int(result.nanoseconds),
+            path_cost=float(path.cost()),
+            on_manifold=bool(on_manifold),
+        )
+        print(f"problem {i} ({case.num_obstacles} obstacles): solved in {result.nanoseconds / 1e6:.3f} ms, {result.iterations} iterations, simplified cost {path.cost():.4f}")
         if visualize and shown is None:
             shown = (i, case, path.numpy().copy())
 
@@ -171,7 +206,12 @@ def run_suite(name, cases: List[Case], knobs: Knobs, planner="rrtc", shared_rng=
 
 def show_problem(module, index, case, waypoints):
     """Play one solved problem in viser: robot, obstacles, task-space region and attached spheres."""
-    from viser_utils import setup_viser_with_robot, add_cuboids, add_tsr_region, run_viewer
+    from viser_utils import (
+        add_cuboids,
+        add_tsr_region,
+        run_viewer,
+        setup_viser_with_robot,
+    )
 
     print(f"visualizing problem {index} (the first one solved; pick another with --first and --limit)")
     server, robot = setup_viser_with_robot(VAMP_ROOT / "resources" / "panda", "panda_spherized.urdf")
@@ -180,9 +220,15 @@ def show_problem(module, index, case, waypoints):
     if case.tsr is not None:
         add_tsr_region(server, *case.tsr)
 
-    handles = [server.scene.add_icosphere(f"/attachment/sphere_{k}", radius=radius, position=tuple(position),
-                                          color=(220, 60, 60))
-               for k, (position, radius) in enumerate(case.attachment)]
+    handles = [
+        server.scene.add_icosphere(
+            f"/attachment/sphere_{k}",
+            radius=radius,
+            position=tuple(position),
+            color=(220, 60, 60),
+        )
+        for k, (position, radius) in enumerate(case.attachment)
+    ]
 
     def show(q, _):
         robot.update_cfg(np.asarray(q))

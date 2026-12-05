@@ -10,20 +10,28 @@ Run:
     python experiments/python/panda_plane_example.py [--planner rrtc] [--repeat 20] [--visualize]
 """
 
-from pathlib import Path
 import os
 import time
+from pathlib import Path
 
 import numpy as np
-import vamp
 from fire import Fire
+
+import vamp
 
 VAMP_ROOT = Path(os.environ.get("VAMP_ROOT", Path(__file__).parents[2] / "vamp"))
 
 CAGE = [
-    [0.56, 0, 0.450], [-0.55, 0, 0.25], [-0.35, -0.35, 0.25], [0.35, 0.35, 0.8],
-    [0, 0.55, 0.8], [-0.35, 0.35, 0.8], [-0.55, 0, 0.8], [-0.35, -0.35, 0.8],
-    [0, -0.55, 0.8], [0.35, -0.35, 0.8],
+    [0.56, 0, 0.450],
+    [-0.55, 0, 0.25],
+    [-0.35, -0.35, 0.25],
+    [0.35, 0.35, 0.8],
+    [0, 0.55, 0.8],
+    [-0.35, 0.35, 0.8],
+    [-0.55, 0, 0.8],
+    [-0.35, -0.35, 0.8],
+    [0, -0.55, 0.8],
+    [0.35, -0.35, 0.8],
 ]
 
 IDENTITY = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -42,17 +50,13 @@ def main(
     visualize: bool = False,
     **kwargs,
 ):
-    module, planner_func, plan_settings, simp_settings = (
-        vamp.configure_robot_and_planner_with_kwargs("panda", planner, **kwargs))
+    module, planner_func, plan_settings, simp_settings = vamp.configure_robot_and_planner_with_kwargs("panda", planner, **kwargs)
     if planner == "aorrtc":
         plan_settings.rrtc.range = range_
     else:
         plan_settings.range = range_
 
-    tsr = module.TaskSpaceConstraint(
-        IDENTITY, PLANE_POSE,
-        [-10.01, -10.01, -0.01, -0.01, -0.01, -0.01],
-        [10.01, 10.01, 0.01, 0.01, 0.01, 0.01])
+    tsr = module.TaskSpaceConstraint(IDENTITY, PLANE_POSE, [-10.01, -10.01, -0.01, -0.01, -0.01, -0.01], [10.01, 10.01, 0.01, 0.01, 0.01, 0.01])
     constraints = [tsr]
     constraint_settings = vamp.ConstraintSettings()
 
@@ -73,31 +77,25 @@ def main(
     times = []
     for _ in range(repeat):
         t0 = time.perf_counter()
-        result = planner_func(
-            start, goal, e, plan_settings, sampler,
-            constraints=constraints, constraint_settings=constraint_settings)
+        result = planner_func(start, goal, e, plan_settings, sampler, constraints=constraints, constraint_settings=constraint_settings)
         times.append((time.perf_counter() - t0) * 1e3)
         if not result.solved:
             raise RuntimeError("planning failed")
 
-    simple = module.simplify(
-        result.path, e, simp_settings, sampler,
-        constraints=constraints, constraint_settings=constraint_settings)
+    simple = module.simplify(result.path, e, simp_settings, sampler, constraints=constraints, constraint_settings=constraint_settings)
     path = simple.path
     print(f"planning time: mean {np.mean(times):.2f} ms, std {np.std(times):.2f} ms over {repeat} run(s)")
     print(f"path: {len(result.path)} -> {len(path)} states, cost {result.path.cost():.4f} -> {path.cost():.4f}")
-    print("all waypoints on manifold:",
-          all(module.satisfied(path[i], constraints, constraint_settings) for i in range(len(path))))
+    print("all waypoints on manifold:", all(module.satisfied(path[i], constraints, constraint_settings) for i in range(len(path))))
 
     if visualize:
-        from viser_utils import setup_viser_with_robot, add_spheres, add_trajectory
+        from viser_utils import add_spheres, add_trajectory, setup_viser_with_robot
 
         server, robot = setup_viser_with_robot(VAMP_ROOT / "resources" / "panda", "panda_spherized.urdf")
         robot.update_cfg(np.asarray(start))
         server.scene.add_grid("/floor_grid", width=10.0, height=10.0, plane="xy")
         add_spheres(server, CAGE, [obstacle_radius] * len(CAGE), prefix="/environment/sphere")
-        server.scene.add_box("/constraint/plane", color=(255, 140, 0), dimensions=(1.4, 1.4, 0.002),
-                             opacity=0.25, wxyz=np.array(PLANE_POSE[:4]), position=np.array(PLANE_POSE[4:]))
+        server.scene.add_box("/constraint/plane", color=(255, 140, 0), dimensions=(1.4, 1.4, 0.002), opacity=0.25, wxyz=np.array(PLANE_POSE[:4]), position=np.array(PLANE_POSE[4:]))
         add_trajectory(server, path.numpy().copy(), robot, [], [[]])
         print("visualization at http://localhost:8080; ctrl-c to exit")
         while True:
