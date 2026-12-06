@@ -18,7 +18,7 @@ from viser_utils import setup_viser_with_robot
 
 def add_constraint_plane(server, position=(0.29276255, -0.55347496, 0.00607783), wxyz=(0, 1, 0, 0)):
     print(position, wxyz)
-    box_handle = server.scene.add_box(
+    server.scene.add_box(
         name="my_cuboid",
         dimensions=(10.02, 10.5, 0.06),  # (width, height, depth)
         position=position,
@@ -57,7 +57,7 @@ def add_json_cuboids(server, filename, color=(12, 89, 178)):
         )
 
 
-class ViserWaypointListener(Node):
+class ViserWaypointListener(Node):  # pyright: ignore[reportUntypedBaseClass]
     def __init__(self) -> None:
         super().__init__("viser_waypoint_listener")
 

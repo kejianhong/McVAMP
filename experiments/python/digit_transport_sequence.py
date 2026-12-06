@@ -110,14 +110,14 @@ def visualize_legs(module, legs, attachment_radius):
     # The support polygon is in world axes; draw it at the height of the feet.
     foot_z = 0.5 * (LEFT_FOOT[6] + RIGHT_FOOT[6])
     corners = [np.array([vx, vy, foot_z]) for vx, vy in SUPPORT_POLYGON]
-    server.scene.add_line_segments("/constraint/support_polygon", points=np.array([[corners[i], corners[(i + 1) % len(corners)]] for i in range(len(corners))]), colors=(255, 140, 0), line_width=4.0)
+    server.scene.add_line_segments("/constraint/support_polygon", points=np.array([[corners[i], corners[(i + 1) % len(corners)]] for i in range(len(corners))]), colors=(255, 140, 0), thickness=4.0, thickness_units="screen")
 
     # yourdfpy's actuated joint order can differ from the module's; its first seven names are the floating base.
     urdf = yourdfpy.URDF.load(str(DIGIT_DIR / DIGIT_URDF), load_meshes=False, build_collision_scene_graph=False)
     names = list(module.joint_names())[7:]
     remap = [names.index(n) for n in urdf.actuated_joint_names]
 
-    box = [server.scene.add_icosphere(f"/box/sphere_{k}", radius=attachment_radius, position=tuple(p), color=(220, 60, 60)) for k, p in enumerate(BOX_SPHERES)]
+    box = [server.scene.add_icosphere(f"/box/sphere_{k}", radius=attachment_radius, position=(float(p[0]), float(p[1]), float(p[2])), color=(220, 60, 60)) for k, p in enumerate(BOX_SPHERES)]
     waypoints = np.concatenate([w for w, _ in legs])
     carrying = np.concatenate([np.full(len(w), t) for w, t in legs])
 

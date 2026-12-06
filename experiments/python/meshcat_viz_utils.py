@@ -3,6 +3,7 @@ Used by maze_meshcat_example.py. Needs pinocchio, meshcat, matplotlib."""
 
 import tempfile
 import time
+from typing import Any
 
 import matplotlib.pyplot as plt
 import meshcat.geometry as mg
@@ -68,9 +69,9 @@ def color_to_hex(color):
 
 class MeshcatViz:
     def __init__(self):
-        self.viz = None
-        self.model = None
-        self.axs = None
+        self.viz: Any = None
+        self.model: Any = None
+        self.axs: Any = None
         self.waypoints_set = "a"
 
     def init_viz(self, robot_urdf_path=None, robot_mesh_path=None):
@@ -85,7 +86,7 @@ class MeshcatViz:
         self.viz.initViewer(open=True, loadModel=True)
         self.viz.loadViewerModel()
 
-        fig, self.axs = plt.subplots(2, 3, sharex=True, sharey="row", figsize=(12, 8))
+        _fig, self.axs = plt.subplots(2, 3, sharex=True, sharey="row", figsize=(12, 8))
         plt.tight_layout(pad=1.0)
         plt.ion()
 
@@ -130,7 +131,7 @@ class MeshcatViz:
         visualizer = self.viz
         for i, cuboid in enumerate(cuboids):
             x, y, z = cuboid[0], cuboid[1], cuboid[2]
-            yaw, pitch, roll = cuboid[3], cuboid[4], cuboid[5]
+            _yaw, _pitch, _roll = cuboid[3], cuboid[4], cuboid[5]
             dx, dy, dz = cuboid[6], cuboid[7], cuboid[8]
 
             # Create transformation matrix

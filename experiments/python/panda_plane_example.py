@@ -75,12 +75,16 @@ def main(
     print("goal eef:\n", np.array(module.eefk(goal)))
 
     times = []
+    result = None
     for _ in range(repeat):
         t0 = time.perf_counter()
         result = planner_func(start, goal, e, plan_settings, sampler, constraints=constraints, constraint_settings=constraint_settings)
         times.append((time.perf_counter() - t0) * 1e3)
         if not result.solved:
             raise RuntimeError("planning failed")
+
+    if result is None:
+        raise RuntimeError("no planning trials were run")
 
     simple = module.simplify(result.path, e, simp_settings, sampler, constraints=constraints, constraint_settings=constraint_settings)
     path = simple.path

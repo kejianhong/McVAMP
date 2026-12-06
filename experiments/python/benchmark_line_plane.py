@@ -32,7 +32,7 @@ def main(
     range_: float = 1.0,
     planner: str = "rrtc",
     first: int = 0,
-    limit: int = None,
+    limit: int | None = None,
     results: str = "",
     visualize: bool = False,
     **kwargs,

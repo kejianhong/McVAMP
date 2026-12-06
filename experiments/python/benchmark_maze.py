@@ -47,7 +47,7 @@ def main(
     range_: float = 0.4,
     planner: str = "rrtc",
     first: int = 0,
-    limit: int = None,
+    limit: int | None = None,
     results: str = "",
     visualize: bool = False,
     **kwargs,

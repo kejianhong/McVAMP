@@ -9,6 +9,7 @@ import os
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 import matplotlib.pyplot as plt
 import meshcat.geometry as mg
@@ -33,10 +34,6 @@ def replace_package_path(urdf_path, mesh_dir=None):
         str: The modified URDF path with package paths replaced.
     """
     import re
-
-    # Get all parents in the path
-    parents = os.path.dirname(urdf_path).split(os.sep)
-    replace_with = os.path.join(os.getcwd(), *parents)
 
     # Read the URDF file
     with open(urdf_path, "r") as f:
@@ -71,12 +68,12 @@ def color_to_hex(color):
     return (color[0] << 16) + (color[1] << 8) + color[2]
 
 
-viz = None
-model = None
-axs = None
+viz: Any = None
+model: Any = None
+axs: Any = None
 eef_frame_name = "left_arm_eef"
-eef_frame = None
-data = None
+eef_frame: Any = None
+data: Any = None
 
 
 def init_viz():
@@ -91,7 +88,7 @@ def init_viz():
     _viz.initViewer(open=True, loadModel=True)
     _viz.loadViewerModel()
 
-    fig, _axs = plt.subplots(2, 3, sharex=True, sharey="row", figsize=(12, 8))
+    _fig, _axs = plt.subplots(2, 3, sharex=True, sharey="row", figsize=(12, 8))
     plt.tight_layout(pad=1.0)
     plt.ion()
 
@@ -131,7 +128,6 @@ def render_eefs(eeposes):
     """
     global waypoints_set, viz
     visualizer = viz
-    model = viz.model
     clear_all_waypoints()
 
     # Draw waypoints as spheres
@@ -166,7 +162,7 @@ def add_cuboids(cuboids, colors=(12, 89, 178)):
 
     for idx, cuboid in enumerate(cuboids):
         x, y, z = cuboid[0], cuboid[1], cuboid[2]
-        yaw, pitch, roll = cuboid[3], cuboid[4], cuboid[5]
+        _yaw, _pitch, _roll = cuboid[3], cuboid[4], cuboid[5]
         dx, dy, dz = cuboid[6], cuboid[7], cuboid[8]
 
         T = translation_matrix([x, y, z])

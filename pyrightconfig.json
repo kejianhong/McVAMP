@@ -1,0 +1,48 @@
+{
+  "include": ["experiments/python", "vamp/src/vamp", "vamp/scripts"],
+  "exclude": ["**/node_modules", "**/__pycache__", "**/.*", "experiments/build", "vamp/build"],
+  "extraPaths": ["vamp/src", "experiments/python"],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "strict",
+  "reportUnnecessaryTypeIgnoreComment": "error",
+  "venvPath": ".",
+  "venv": ".venv",
+  "executionEnvironments": [
+    {
+      "root": "vamp/src/vamp/_core/_core_ext",
+      "reportOverlappingOverload": "none"
+    },
+    {
+      "root": "vamp/src/vamp",
+      "reportMissingParameterType": "error"
+    },
+    {
+      "root": "vamp/scripts",
+      "reportUnknownMemberType": "none",
+      "reportUnknownVariableType": "none",
+      "reportUnknownArgumentType": "none",
+      "reportUnknownParameterType": "none",
+      "reportUnknownLambdaType": "none",
+      "reportMissingParameterType": "none",
+      "reportMissingTypeArgument": "none",
+      "reportMissingTypeStubs": "none",
+      "reportMissingImports": "none",
+      "reportUntypedFunctionDecorator": "none",
+      "reportAttributeAccessIssue": "none"
+    },
+    {
+      "root": "experiments/python",
+      "reportUnknownMemberType": "none",
+      "reportUnknownVariableType": "none",
+      "reportUnknownArgumentType": "none",
+      "reportUnknownParameterType": "none",
+      "reportUnknownLambdaType": "none",
+      "reportMissingParameterType": "none",
+      "reportMissingTypeArgument": "none",
+      "reportMissingTypeStubs": "none",
+      "reportMissingImports": "none",
+      "reportUntypedFunctionDecorator": "none",
+      "reportAttributeAccessIssue": "none"
+    }
+  ]
+}

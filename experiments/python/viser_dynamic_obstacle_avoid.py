@@ -37,7 +37,7 @@ def add_json_cuboids(filename, color=(12, 89, 178)):
     vamp_cuboids = []
 
     for i, obj in enumerate(data):
-        name = obj.get("name", f"cuboid_{i}")
+        _name = obj.get("name", f"cuboid_{i}")
         x = obj.get("x", 0.0)
         y = obj.get("y", 0.0)
         z = obj.get("z", 0.0)
@@ -50,7 +50,7 @@ def add_json_cuboids(filename, color=(12, 89, 178)):
     return vamp_cuboids
 
 
-class ConstrainedVampPubSub(Node):
+class ConstrainedVampPubSub(Node):  # pyright: ignore[reportUntypedBaseClass]
     """ROS2 node for constrained planner trajectory planning and replanning using VAMP."""
 
     def setup_planner_and_constraints(self, **kwargs) -> None:
@@ -80,14 +80,14 @@ class ConstrainedVampPubSub(Node):
         attach_positions[:, 2] = np.linspace(0, 0.16, len(attach_positions))
 
         # Add a single sphere to the attachment - spheres are added in the attachment's local frame
-        self.attachment.add_spheres([vamp.Sphere(pos, 0.01) for pos in attach_positions])
+        self.attachment.add_spheres([vamp.Sphere([float(c) for c in pos], 0.01) for pos in attach_positions])
 
     def plan(self, start_config, goal_config):
         # both are given in the format that vamp likes so no worries here
 
         t1 = time.perf_counter_ns()
         env = vamp.Environment()
-        env.add_sphere(vamp.Sphere(self.obstacle_pose_and_dim[:3], self.obstacle_pose_and_dim[-1]))
+        env.add_sphere(vamp.Sphere([float(c) for c in self.obstacle_pose_and_dim[:3]], float(self.obstacle_pose_and_dim[-1])))
         for cuboid in self.vamp_cuboids:
             env.add_cuboid(cuboid)
         env.attach(self.attachment)
@@ -130,10 +130,11 @@ class ConstrainedVampPubSub(Node):
         else:
             simple = result
         # simple = self.vamp_module.simplify(result.path, env, self.simp_settings, self.sampler)
-        self.trajectory = simple.path.numpy()
+        trajectory = simple.path.numpy()
+        self.trajectory = trajectory
         self.current_time = 0.0
         self.trajectory_finished = False
-        print("Planned trajectory with %d waypoints in %.2f mseconds" % (self.trajectory.shape[0], (time.perf_counter_ns() - t1) / 1e6))
+        print("Planned trajectory with %d waypoints in %.2f mseconds" % (trajectory.shape[0], (time.perf_counter_ns() - t1) / 1e6))
 
     def __init__(self):
         super().__init__("humanoid_vamp_pubsub_py")
@@ -223,7 +224,6 @@ class ConstrainedVampPubSub(Node):
                 self.trajectory_finished = True
 
             wp = self.trajectory[-1, :].tolist()
-            waypoint_num = self.trajectory.shape[0] - 1
         else:
             # Interpolate between waypoints
             waypoint_index = self.current_time / self.waypoint_dt
@@ -235,8 +235,6 @@ class ConstrainedVampPubSub(Node):
             wp_low = self.trajectory[idx_low, :]
             wp_high = self.trajectory[idx_high, :]
             wp = ((1 - alpha) * wp_low + alpha * wp_high).tolist()
-
-            waypoint_num = waypoint_index
 
             # Advance time
             self.current_time += 1.0 / self.publish_rate_hz

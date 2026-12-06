@@ -48,7 +48,7 @@ def visualize_path(module, shelf_rows, waypoints):
 
     # The support polygon is in world axes; draw it on the ground.
     corners = [[vx, vy, 0.0] for vx, vy in SUPPORT_POLYGON]
-    server.scene.add_line_segments("/constraint/support_polygon", points=np.array([[corners[i], corners[(i + 1) % len(corners)]] for i in range(len(corners))]), colors=(255, 140, 0), line_width=4.0)
+    server.scene.add_line_segments("/constraint/support_polygon", points=np.array([[corners[i], corners[(i + 1) % len(corners)]] for i in range(len(corners))]), colors=(255, 140, 0), thickness=4.0, thickness_units="screen")
 
     spheres = module.fk(np.asarray(waypoints[0], dtype=np.float32))
     handles = [server.scene.add_icosphere(f"/robot/sphere_{k}", radius=float(sphere.r), position=tuple(sphere.position), color=(90, 140, 200)) for k, sphere in enumerate(spheres)]
@@ -107,6 +107,7 @@ def main(
     dyndoms = [False]
     combinations = list(itertools.product(ranges, dyndoms))
     planning_times = {combination: [] for combination in combinations}
+    result = None
     for _ in range(1 if quick else trials):
         for combination in combinations:
             rrtc_settings.range = combination[0]
@@ -119,7 +120,7 @@ def main(
     for combination, times in planning_times.items():
         print(f"Combination {combination}: {np.mean(times)} ms {np.std(times)} ms {np.min(times)} ms {np.max(times)} ms {np.median(times)} ms  (mean std min max median)")
 
-    if result.solved:
+    if result is not None and result.solved:
         path = module.simplify(result.path, e, simp_settings, sampler, constraints=constraints, constraint_settings=constraint_settings).path
         print(f"last path: {len(result.path)} -> {len(path)} states")
         if visualize:

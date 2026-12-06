@@ -73,6 +73,9 @@ def main(
         if not result.solved:
             raise RuntimeError("planning failed")
 
+    if result is None:
+        raise RuntimeError("no planning trials were run")
+
     simple = module.simplify(result.path, e, simp_settings, sampler, constraints=constraints, constraint_settings=constraint_settings)
     path = simple.path
 

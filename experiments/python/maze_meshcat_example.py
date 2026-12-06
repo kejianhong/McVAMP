@@ -61,7 +61,7 @@ def main(
     attachment = vamp.Attachment(np.identity(4), 0)
     attach_positions = np.zeros((10, 3))
     attach_positions[:, 2] = np.linspace(0, 0.16, len(attach_positions))
-    attachment.add_spheres([vamp.Sphere(p, attachment_radius) for p in attach_positions])
+    attachment.add_spheres([vamp.Sphere([float(c) for c in p], attachment_radius) for p in attach_positions])
 
     tsr = module.TaskSpaceConstraint([1, 0, 0, 0, 0, 0, 0], [0, 1.0, 0, 0.0, 0.29276255, -0.55347496, 0.20607783], [-10.01, -10.01, -0.001, -0.01, -0.01, -10.01], [10.01, 10.01, 0.001, 0.01, 0.01, 10.01])
     constraints = [tsr]
